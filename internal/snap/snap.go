@@ -18,6 +18,8 @@ type Snapshot struct {
 	Probes      []Probe    `json:"probes"`
 	ProbesRun   bool       `json:"probesRun"`
 	BackupPaths []string   `json:"backupPaths"`
+	// BackupExclude lists paths kept out of backups on purpose.
+	BackupExclude []string `json:"backupExclude,omitempty"`
 }
 
 // ResolvConf describes /etc/resolv.conf.

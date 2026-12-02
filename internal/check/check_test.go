@@ -142,6 +142,10 @@ func TestDNSSelfHosted(t *testing.T) {
 	s.Resolved.Upstream = []string{"10.0.0.5"} // the host's own LAN address
 	one(t, dnsSelfHosted(s, o), Warn, "10.0.0.5")
 
+	// A public resolver next to the container: still works when it stops.
+	s.Resolved.Upstream = []string{"1.1.1.1", "10.0.0.5"}
+	one(t, dnsSelfHosted(s, o), Info, "1.1.1.1 still answer")
+
 	s.Resolved.Upstream = []string{"10.0.0.1"} // the router
 	none(t, dnsSelfHosted(s, o))
 
@@ -261,6 +265,21 @@ func TestBackupCoverageSkipsSystemMounts(t *testing.T) {
 	if r := backupCoverage(s, DefaultOptions()); r.Skip == "" {
 		t.Fatal("want skip without backup paths")
 	}
+}
+
+func TestBackupExcludeAndLabels(t *testing.T) {
+	anon := "/var/lib/docker/volumes/" + strings.Repeat("ab", 32) + "/_data"
+	s := &snap.Snapshot{BackupPaths: []string{"/srv/apps"}, Docker: snap.Docker{Reachable: true, Containers: []snap.Container{{
+		Name: "media", Running: true, Mounts: []snap.Mount{
+			{Type: "bind", Source: "/srv/media"},
+			{Type: "volume", Source: anon},
+		}}}}}
+	r := backupCoverage(s, DefaultOptions())
+	if len(r.Findings) != 1 || strings.Join(r.Findings[0].Targets, "|") != "media: /srv/media|media: anonymous volume abababababab" {
+		t.Fatalf("got %+v", r.Findings)
+	}
+	s.BackupExclude = []string{"/srv/media", "/var/lib/docker/volumes"}
+	none(t, backupCoverage(s, DefaultOptions()))
 }
 
 func TestWatchdog(t *testing.T) {

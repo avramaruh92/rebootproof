@@ -45,6 +45,7 @@ Or with Go 1.25+: `go install github.com/avramaruh92/rebootproof@latest`
 ```bash
 sudo rebootproof                                   # full report
 sudo rebootproof --backup-path /srv,/home/me/data  # also check backup coverage
+sudo rebootproof --backup-path /srv --backup-exclude /srv/media  # media left out on purpose
 rebootproof --format markdown                      # paste into an issue or a forum post
 rebootproof --json                                 # for scripts and monitoring
 ```

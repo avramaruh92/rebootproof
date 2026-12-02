@@ -39,21 +39,22 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fl := flag.NewFlagSet("rebootproof", flag.ContinueOnError)
 	fl.SetOutput(stderr)
 	var (
-		backup, diskPaths, only, skip listFlag
-		format                        = fl.String("format", "text", "output: text, json or markdown")
-		asJSON                        = fl.Bool("json", false, "same as --format json")
-		offline                       = fl.Bool("offline", false, "do not send DNS probes")
-		failOn                        = fl.String("fail-on", "warn", "exit 1 when a finding is at least: fail, warn or info")
-		diskWarn                      = fl.Int("disk-warn", 80, "warn when a filesystem is at least this full (percent)")
-		diskFail                      = fl.Int("disk-fail", 90, "fail when a filesystem is at least this full (percent)")
-		snapshot                      = fl.String("snapshot", "", "check a saved snapshot (from --dump) instead of this host")
-		dump                          = fl.Bool("dump", false, "print the collected facts as JSON and exit")
-		list                          = fl.Bool("list", false, "list the checks and exit")
-		noColor                       = fl.Bool("no-color", false, "plain text output")
-		root                          = fl.String("root", "/", "filesystem root to read (for testing)")
-		showVersion                   = fl.Bool("version", false, "print the version")
+		backup, backupExclude, diskPaths, only, skip listFlag
+		format                                       = fl.String("format", "text", "output: text, json or markdown")
+		asJSON                                       = fl.Bool("json", false, "same as --format json")
+		offline                                      = fl.Bool("offline", false, "do not send DNS probes")
+		failOn                                       = fl.String("fail-on", "warn", "exit 1 when a finding is at least: fail, warn or info")
+		diskWarn                                     = fl.Int("disk-warn", 80, "warn when a filesystem is at least this full (percent)")
+		diskFail                                     = fl.Int("disk-fail", 90, "fail when a filesystem is at least this full (percent)")
+		snapshot                                     = fl.String("snapshot", "", "check a saved snapshot (from --dump) instead of this host")
+		dump                                         = fl.Bool("dump", false, "print the collected facts as JSON and exit")
+		list                                         = fl.Bool("list", false, "list the checks and exit")
+		noColor                                      = fl.Bool("no-color", false, "plain text output")
+		root                                         = fl.String("root", "/", "filesystem root to read (for testing)")
+		showVersion                                  = fl.Bool("version", false, "print the version")
 	)
 	fl.Var(&backup, "backup-path", "a folder your backups cover (repeat or comma-separate)")
+	fl.Var(&backupExclude, "backup-exclude", "a path left out of backups on purpose (repeat or comma-separate)")
 	fl.Var(&diskPaths, "disk-path", "an extra path whose filesystem to check")
 	fl.Var(&only, "only", "run only these checks (comma-separated IDs)")
 	fl.Var(&skip, "skip", "skip these checks (comma-separated IDs)")
@@ -130,12 +131,16 @@ func run(args []string, stdout, stderr io.Writer) int {
 		if len(backup) > 0 {
 			s.BackupPaths = backup
 		}
+		if len(backupExclude) > 0 {
+			s.BackupExclude = backupExclude
+		}
 	} else {
 		c := collect.New()
 		c.Root = *root
 		c.DockerHost = os.Getenv("DOCKER_HOST")
 		c.Offline = *offline
 		c.BackupPaths = backup
+		c.BackupExclude = backupExclude
 		c.DiskPaths = diskPaths
 		s = c.Collect()
 	}

@@ -23,12 +23,13 @@ import (
 )
 
 type Collector struct {
-	Root        string // filesystem root, "/" on a live host
-	DockerHost  string
-	Offline     bool
-	BackupPaths []string
-	DiskPaths   []string
-	Timeout     time.Duration
+	Root          string // filesystem root, "/" on a live host
+	DockerHost    string
+	Offline       bool
+	BackupPaths   []string
+	BackupExclude []string
+	DiskPaths     []string
+	Timeout       time.Duration
 
 	// Hooks, replaced in tests.
 	Systemctl func(args ...string) string
@@ -58,7 +59,7 @@ func New() *Collector {
 func (c *Collector) path(p string) string { return filepath.Join(c.Root, p) }
 
 func (c *Collector) Collect() *snap.Snapshot {
-	s := &snap.Snapshot{BackupPaths: c.BackupPaths}
+	s := &snap.Snapshot{BackupPaths: c.BackupPaths, BackupExclude: c.BackupExclude}
 	s.ResolvConf = c.resolvConf()
 	s.Resolved = c.resolved()
 	s.HostAddrs = c.Addrs()

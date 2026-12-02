@@ -175,13 +175,15 @@ func dnsSelfHosted(s *snap.Snapshot, _ Options) Result {
 	for _, a := range s.HostAddrs {
 		local[a] = true
 	}
-	var via []string
+	var via, other []string
 	for _, ns := range s.HostServers() {
 		if snap.IsResolvedStub(ns) {
 			continue
 		}
 		if snap.IsLoopback(ns) || local[ns] {
 			via = append(via, ns)
+		} else {
+			other = append(other, ns)
 		}
 	}
 	if len(via) == 0 {
@@ -196,11 +198,19 @@ func dnsSelfHosted(s *snap.Snapshot, _ Options) Result {
 	if len(dns) == 0 {
 		return Result{}
 	}
+	if len(other) > 0 {
+		return Result{Findings: []Finding{{
+			Severity: Info,
+			Title:    "a DNS container on this host is also one of its resolvers (" + strings.Join(via, ", ") + "); " + strings.Join(other, ", ") + " still answer when it stops",
+			Targets:  dns,
+			Fix:      "stop taking DNS from DHCP and router adverts on the host (netplan: dhcp4-overrides and dhcp6-overrides use-dns: false, or ipv6 RDNSS off) so only its own upstreams remain",
+		}}}
+	}
 	return Result{Findings: []Finding{{
 		Severity: Warn,
-		Title:    "the host resolves through a DNS container running on itself (" + strings.Join(via, ", ") + "): when it stops, the host cannot even pull its image back",
+		Title:    "the host resolves only through a DNS container running on itself (" + strings.Join(via, ", ") + "): when it stops, the host cannot even pull its image back",
 		Targets:  dns,
-		Fix:      "give the host an upstream resolver of its own (DNS= in /etc/systemd/resolved.conf, for example your router) and keep the container for the rest of the network",
+		Fix:      "give the host an upstream resolver of its own (DNS= in /etc/systemd/resolved.conf, for example your router or a public resolver) and keep the container for the rest of the network",
 	}}}
 }
 
@@ -485,10 +495,10 @@ func backupCoverage(s *snap.Snapshot, _ Options) Result {
 			if m.Type != "bind" && m.Type != "volume" {
 				continue
 			}
-			if isSystemMount(m.Source) || Covered(m.Source, s.BackupPaths) {
+			if isSystemMount(m.Source) || Covered(m.Source, s.BackupPaths) || Covered(m.Source, s.BackupExclude) {
 				continue
 			}
-			miss = append(miss, c.Name+": "+m.Source)
+			miss = append(miss, c.Name+": "+mountLabel(m.Source))
 		}
 	}
 	if len(miss) == 0 {
@@ -498,8 +508,18 @@ func backupCoverage(s *snap.Snapshot, _ Options) Result {
 		Severity: Warn,
 		Title:    plural(len(miss), "mount sits", "mounts sit") + " outside every backup path",
 		Targets:  miss,
-		Fix:      "move the data under a backed-up folder, or add the path to your backup job",
+		Fix:      "add the path to your backup job, move the data under a backed-up folder, or pass --backup-exclude PATH if it is meant to stay out",
 	}}}
+}
+
+var anonVolume = regexp.MustCompile(`/volumes/([0-9a-f]{64})/_data$`)
+
+// mountLabel shortens anonymous volume paths to their first 12 hex digits.
+func mountLabel(p string) string {
+	if m := anonVolume.FindStringSubmatch(p); m != nil {
+		return "anonymous volume " + m[1][:12]
+	}
+	return p
 }
 
 func isSystemMount(p string) bool {
@@ -566,7 +586,7 @@ func disk(s *snap.Snapshot, o Options) Result {
 		}
 	}
 	var out []Finding
-	fix := "docker system df shows what Docker holds; docker image prune removes unused images"
+	fix := "sudo du -xh -d1 PATH | sort -h shows what grew; docker system df shows Docker's share"
 	if len(fail) > 0 {
 		out = append(out, Finding{Severity: Fail, Title: fmt.Sprintf("filesystem above %d%%", o.DiskFail), Targets: fail, Fix: fix})
 	}
