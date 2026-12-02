@@ -1,0 +1,19 @@
+{
+  "resolvConf": {"present": true, "isSymlink": true, "target": "../run/systemd/resolve/stub-resolv.conf", "nameservers": ["127.0.0.53"]},
+  "resolved": {"running": true, "stubListener": true, "upstream": ["10.0.0.1"]},
+  "hostAddrs": ["127.0.0.1", "10.0.0.5", "172.17.0.1"],
+  "docker": {"reachable": true, "rootDir": "/var/lib/docker", "loggingDriver": "json-file", "containers": [
+    {"name": "web", "image": "nginx:1.29.3", "running": true, "health": "healthy", "hasHealthcheck": true, "restartPolicy": "unless-stopped", "logDriver": "json-file", "logOpts": {"max-size": "10m", "max-file": "3"},
+     "mounts": [{"type": "bind", "source": "/srv/apps/web/html", "destination": "/usr/share/nginx/html"}, {"type": "bind", "source": "/etc/localtime", "destination": "/etc/localtime"}],
+     "ports": [{"containerPort": 80, "proto": "tcp", "hostIp": "0.0.0.0", "hostPort": 8080}], "resolvRead": true, "resolvServers": ["10.0.0.1"]},
+    {"name": "db", "image": "postgres:18.1", "running": true, "health": "healthy", "hasHealthcheck": true, "restartPolicy": "always", "logDriver": "local",
+     "mounts": [{"type": "volume", "source": "/var/lib/docker/volumes/db-data/_data", "destination": "/var/lib/postgresql"}], "resolvRead": true, "resolvServers": ["127.0.0.53"]},
+    {"name": "migrate", "image": "alpine:3.23", "running": false, "restartPolicy": "no", "logDriver": "json-file"}
+  ]},
+  "systemd": {"present": true, "dockerEnabled": "enabled", "runtimeWatchdog": "1min"},
+  "watchdog": {"devices": ["/dev/watchdog", "/dev/watchdog0"], "active": ["watchdog0"]},
+  "disks": [{"path": "/", "total": 100000000000, "free": 60000000000, "avail": 55000000000}],
+  "probes": [{"server": "127.0.0.53", "ok": true, "result": "NOERROR"}, {"server": "10.0.0.1", "ok": true, "result": "NOERROR"}],
+  "probesRun": true,
+  "backupPaths": ["/srv", "/var/lib/docker/volumes"]
+}

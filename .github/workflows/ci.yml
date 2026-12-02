@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - run: go vet ./...
+      - run: go test -race -count=1 ./...
+      - name: build every release target
+        run: scripts/build.sh 0.0.0-ci
+      - name: run on the CI runner (a real Docker host)
+        run: |
+          docker run -d --name ci-web nginx:alpine
+          ./dist/rebootproof-linux-amd64 --backup-path "$HOME" || test $? -eq 1
+          ./dist/rebootproof-linux-amd64 --json > report.json || test $? -eq 1
+          grep -q '"check": "restart-policy"' report.json
+
+  pasteproof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: avramaruh92/pasteproof@v1.0.0
+        with:
+          # Generic example values used by the tests and docs.
+          keep: "100.100.100.100,8.8.8.8,8.8.4.4,1.1.1.1,172.17.0.1,10.0.0.1,10.0.0.2,10.0.0.5,10.8.0.1,192.0.2.1,192.0.2.10,192.0.2.53,fe80::1,cli.Info,check.Info,alice,me"
