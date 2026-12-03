@@ -2,6 +2,8 @@
 
 **Will your server survive a reboot?** A read-only check for the quiet problems that take a Docker host down later, each with a one-line fix.
 
+![rebootproof checking a sample Docker host, then the same findings as JSON and exit code 1](assets/demo.gif)
+
 ```
 $ sudo rebootproof --backup-path /srv
 rebootproof 1.0.0
