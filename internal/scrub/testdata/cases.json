@@ -1,0 +1,378 @@
+[
+  {
+    "name": "ipv4 private and public",
+    "inputs": [
+      "from 10.0.0.5 to 45.77.10.20, again 10.0.0.5"
+    ],
+    "wants": [
+      "from IP_1 to IP_2, again IP_1"
+    ]
+  },
+  {
+    "name": "ipv4 kept addresses",
+    "inputs": [
+      "listen 0.0.0.0:80 and 127.0.0.1, mask 255.255.255.0"
+    ],
+    "wants": [
+      "listen 0.0.0.0:80 and 127.0.0.1, mask 255.255.255.0"
+    ]
+  },
+  {
+    "name": "ipv4 cidr and ports",
+    "inputs": [
+      "172.16.0.0/24 and 172.16.0.20:8080"
+    ],
+    "wants": [
+      "IP_1/24 and IP_2:8080"
+    ]
+  },
+  {
+    "name": "ipv4 versions and out of range",
+    "inputs": [
+      "v1.2.3.4 and 999.1.1.1 and 1.2.3.4.5"
+    ],
+    "wants": [
+      "v1.2.3.4 and 999.1.1.1 and 1.2.3.4.5"
+    ]
+  },
+  {
+    "name": "ipv6",
+    "inputs": [
+      "addr 2a01:4f8::1 and fe80::1%eth0 and ::1",
+      "2a01:04f8:0000:0000:0000:ff00:0042:8329"
+    ],
+    "wants": [
+      "addr IP_1 and IP_2%eth0 and ::1",
+      "IP_3"
+    ]
+  },
+  {
+    "name": "documentation ranges",
+    "inputs": [
+      "192.0.2.1 198.51.100.7 203.0.113.250/24 2001:db8::1 2001:0db8:0:0:0:0:0:42"
+    ],
+    "wants": [
+      "192.0.2.1 198.51.100.7 203.0.113.250/24 2001:db8::1 2001:0db8:0:0:0:0:0:42"
+    ]
+  },
+  {
+    "name": "next to documentation ranges",
+    "inputs": [
+      "192.0.3.1 198.51.101.7 203.0.114.1 2001:db9::1"
+    ],
+    "wants": [
+      "IP_1 IP_2 IP_3 IP_4"
+    ]
+  },
+  {
+    "name": "times and scopes",
+    "inputs": [
+      "at 12:30:45 call std::vector and a::b"
+    ],
+    "wants": [
+      "at 12:30:45 call std::vector and a::b"
+    ]
+  },
+  {
+    "name": "mac",
+    "inputs": [
+      "3c:22:fb:00:11:22 / 3C-22-FB-00-11-22",
+      "ff:ff:ff:ff:ff:ff"
+    ],
+    "wants": [
+      "MAC_1 / MAC_1",
+      "ff:ff:ff:ff:ff:ff"
+    ]
+  },
+  {
+    "name": "emails",
+    "inputs": [
+      "mail alice@example-mail.org or ALICE@example-mail.org"
+    ],
+    "wants": [
+      "mail EMAIL_1 or EMAIL_1"
+    ]
+  },
+  {
+    "name": "emails kept",
+    "inputs": [
+      "git@github.com:acme/app.git and someone@example.com"
+    ],
+    "wants": [
+      "git@github.com:acme/app.git and someone@example.com"
+    ]
+  },
+  {
+    "name": "tailnet",
+    "inputs": [
+      "ssh box1.tail1234.ts.net"
+    ],
+    "wants": [
+      "ssh TAILNET_1.ts.net"
+    ]
+  },
+  {
+    "name": "fqdn private suffixes",
+    "inputs": [
+      "nas.home.lan and printer.local and api.acme-corp.io"
+    ],
+    "wants": [
+      "HOST_1 and HOST_2 and HOST_3"
+    ]
+  },
+  {
+    "name": "fqdn file names and public hosts",
+    "inputs": [
+      "edit compose.yaml, app.log, README.md, install.sh; pull from ghcr.io and docker.io"
+    ],
+    "wants": [
+      "edit compose.yaml, app.log, README.md, install.sh; pull from ghcr.io and docker.io"
+    ]
+  },
+  {
+    "name": "xml namespace",
+    "inputs": [
+      "<svg xmlns=\"http://www.w3.org/2000/svg\">"
+    ],
+    "wants": [
+      "<svg xmlns=\"http://www.w3.org/2000/svg\">"
+    ]
+  },
+  {
+    "name": "java package path",
+    "inputs": [
+      "at com.acme.app.Main.run(Main.java:10)"
+    ],
+    "wants": [
+      "at com.acme.app.Main.run(Main.java:10)"
+    ]
+  },
+  {
+    "name": "code member access",
+    "inputs": [
+      "cli.Info() and check.Info\nconsole.info(\"x\") and logger.dev(msg)\nlogging.INFO and os.Dev and myApp.io\nconst a = req.app; self.dev = cfg.sh"
+    ],
+    "wants": [
+      "cli.Info() and check.Info\nconsole.info(\"x\") and logger.dev(msg)\nlogging.INFO and os.Dev and myApp.io\nconst a = req.app; self.dev = cfg.sh"
+    ]
+  },
+  {
+    "name": "real hosts next to code rules",
+    "inputs": [
+      "NAS.HOME.LAN and Server1.lan and router.lan and app.acme-corp.io and grafana.dev and cli.home",
+      "open https://wiki.acme-corp.info/x (internal)"
+    ],
+    "wants": [
+      "HOST_1 and HOST_2 and HOST_3 and HOST_4 and HOST_5 and HOST_6",
+      "open https://HOST_7/x (internal)"
+    ]
+  },
+  {
+    "name": "camelcase machine names",
+    "inputs": [
+      "Darwin Alices-MacBook-Pro.local 25.5.0 and myBox.lan and Bobs-MacBook.io"
+    ],
+    "wants": [
+      "Darwin HOST_1 25.5.0 and HOST_2 and HOST_3"
+    ]
+  },
+  {
+    "name": "fqdn in url",
+    "inputs": [
+      "https://git.acme-corp.io/repo"
+    ],
+    "wants": [
+      "https://HOST_1/repo"
+    ]
+  },
+  {
+    "name": "home paths",
+    "inputs": [
+      "/home/alice/app and /Users/alice/.ssh and C:\\Users\\alice\\x, owner alice"
+    ],
+    "wants": [
+      "/home/USER_1/app and /Users/USER_1/.ssh and C:\\Users\\USER_1\\x, owner USER_1"
+    ]
+  },
+  {
+    "name": "generic home paths",
+    "inputs": [
+      "/home/runner/work and /Users/Shared/x and /home/ubuntu"
+    ],
+    "wants": [
+      "/home/runner/work and /Users/Shared/x and /home/ubuntu"
+    ]
+  },
+  {
+    "name": "prompts",
+    "inputs": [
+      "bob@server1:~$ uptime\nssh bob@server1"
+    ],
+    "wants": [
+      "USER_1@HOST_1:~$ uptime\nssh USER_1@HOST_1"
+    ]
+  },
+  {
+    "name": "npm and docker tags",
+    "inputs": [
+      "npx typescript@latest and nginx@sha256:abc"
+    ],
+    "wants": [
+      "npx typescript@latest and nginx@sha256:abc"
+    ]
+  },
+  {
+    "name": "config keys in code",
+    "inputs": [
+      "interface Opts {\n  host: string;\n}\nconst host = m[2];"
+    ],
+    "wants": [
+      "interface Opts {\n  host: string;\n}\nconst host = m[2];"
+    ]
+  },
+  {
+    "name": "config key hostnames",
+    "inputs": [
+      "hostname: server1\nlogs from server1 ok",
+      "Host backup-box\n  HostName 10.0.0.9"
+    ],
+    "wants": [
+      "hostname: HOST_1\nlogs from HOST_1 ok",
+      "Host HOST_2\n  HostName IP_1"
+    ]
+  },
+  {
+    "name": "token stops at punctuation",
+    "inputs": [
+      "see `?token=`, then"
+    ],
+    "wants": [
+      "see `?token=`, then"
+    ]
+  },
+  {
+    "name": "url credentials and tokens",
+    "inputs": [
+      "https://admin:s3cret@db.acme-corp.io/x?token=abc123&page=2&api_key=zz"
+    ],
+    "wants": [
+      "https://TOKEN_1@HOST_1/x?token=TOKEN_2&page=2&api_key=TOKEN_3"
+    ]
+  },
+  {
+    "name": "deny list",
+    "deny": [
+      "acme-lab"
+    ],
+    "inputs": [
+      "Acme-Lab runs acme-lab.example.org; acmelabs stays"
+    ],
+    "wants": [
+      "PRIVATE_1 runs PRIVATE_1.example.org; acmelabs stays"
+    ]
+  },
+  {
+    "name": "keep list",
+    "keep": [
+      "10.0.0.5"
+    ],
+    "inputs": [
+      "10.0.0.5 and 10.0.0.6"
+    ],
+    "wants": [
+      "10.0.0.5 and IP_1"
+    ]
+  },
+  {
+    "name": "scrub twice",
+    "inputs": [
+      "IP_1 then 10.0.0.7",
+      "HOST_3 and nas.home.lan"
+    ],
+    "wants": [
+      "IP_1 then IP_2",
+      "HOST_3 and HOST_4"
+    ]
+  },
+  {
+    "name": "consistent across inputs",
+    "inputs": [
+      "a 10.0.0.5",
+      "b 10.0.0.6 10.0.0.5"
+    ],
+    "wants": [
+      "a IP_1",
+      "b IP_2 IP_1"
+    ]
+  },
+  {
+    "name": "compose log",
+    "inputs": [
+      "app-1  | connecting to db.acme-corp.io (10.0.0.12)\napp-1  | config loaded from /home/alice/stack/.env\napp-1  | webhook https://hooks.acme-corp.io/in?token=Zx9qk2\napp-1  | peer box1.tail1234.ts.net 100.101.102.103 ok"
+    ],
+    "wants": [
+      "app-1  | connecting to HOST_1 (IP_1)\napp-1  | config loaded from /home/USER_1/stack/.env\napp-1  | webhook https://HOST_2/in?token=TOKEN_1\napp-1  | peer TAILNET_1.ts.net IP_2 ok"
+    ]
+  },
+  {
+    "name": "journal lines with deny",
+    "deny": [
+      "server1"
+    ],
+    "inputs": [
+      "2026-12-04T10:00:01+0000 server1 systemd[1]: Started backup.service.\n2026-12-04T10:00:02+0000 server1 kernel: eth0: link up, peer 3c:22:fb:00:11:22\n2026-12-04T10:00:03+0000 server1 sshd[812]: Accepted publickey for alice from 10.0.0.31 port 51122"
+    ],
+    "wants": [
+      "2026-12-04T10:00:01+0000 PRIVATE_1 systemd[1]: Started backup.service.\n2026-12-04T10:00:02+0000 PRIVATE_1 kernel: eth0: link up, peer MAC_1\n2026-12-04T10:00:03+0000 PRIVATE_1 sshd[812]: Accepted publickey for alice from IP_1 port 51122"
+    ]
+  },
+  {
+    "name": "docker inspect style",
+    "inputs": [
+      "Source: /home/alice/stack/data\nGateway: 172.18.0.1\nIPAddress: 172.18.0.4\nAliases: web.internal, db"
+    ],
+    "wants": [
+      "Source: /home/USER_1/stack/data\nGateway: IP_1\nIPAddress: IP_2\nAliases: HOST_1, db"
+    ]
+  },
+  {
+    "name": "unicode around values",
+    "inputs": [
+      "café 10.0.0.8 → nas.home.lan — ok"
+    ],
+    "wants": [
+      "café IP_1 → HOST_1 — ok"
+    ]
+  },
+  {
+    "name": "deny longest first",
+    "deny": [
+      "acme",
+      "acme-lab"
+    ],
+    "inputs": [
+      "acme-lab and acme and acmes"
+    ],
+    "wants": [
+      "PRIVATE_1 and PRIVATE_2 and acmes"
+    ]
+  },
+  {
+    "name": "email domain kept",
+    "inputs": [
+      "root@localhost and ops@example.org and dev@acme-corp.io"
+    ],
+    "wants": [
+      "root@localhost and ops@example.org and EMAIL_1"
+    ]
+  },
+  {
+    "name": "url userinfo only user",
+    "inputs": [
+      "https://alice@git.acme-corp.io/x and postgres://app:pw123@db:5432/app"
+    ],
+    "wants": [
+      "https://EMAIL_1/x and postgres://TOKEN_1@HOST_1:5432/app"
+    ]
+  }
+]

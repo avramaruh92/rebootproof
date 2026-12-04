@@ -28,12 +28,27 @@ jobs:
           ./dist/rebootproof-linux-amd64 --backup-path "$HOME" || test $? -eq 1
           ./dist/rebootproof-linux-amd64 --json > report.json || test $? -eq 1
           grep -q '"check": "restart-policy"' report.json
+      - name: mcp server over stdio
+        run: scripts/mcp-smoke.sh ./dist/rebootproof-linux-amd64
+
+  scrub-parity:
+    # The Go scrubber must give exactly what pasteproof gives.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm install --no-save --ignore-scripts pasteproof@1.1.1
+      - run: node scripts/scrub-cases.mjs node_modules/pasteproof/dist/index.js --check
 
   pasteproof:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: avramaruh92/pasteproof@v1.0.1
+      - uses: avramaruh92/pasteproof@v1.1.1
         with:
+          # go.mod and go.sum hold public module paths; the scrub cases are samples on purpose.
+          paths: ". :!go.mod :!go.sum :!internal/scrub/testdata"
           # Generic example values used by the tests and docs.
-          keep: "100.100.100.100,8.8.8.8,8.8.4.4,1.1.1.1,172.17.0.1,10.0.0.1,10.0.0.2,10.0.0.5,10.8.0.1,fe80::1,alice,me"
+          keep: "100.100.100.100,8.8.8.8,8.8.4.4,1.1.1.1,172.17.0.1,10.0.0.1,10.0.0.2,10.0.0.5,10.8.0.1,fe80::1,alice,me,modelcontextprotocol.io"

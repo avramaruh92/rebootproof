@@ -6,7 +6,7 @@
 
 ```
 $ sudo rebootproof --backup-path /srv
-rebootproof 1.0.0
+rebootproof 1.1.0
 
 FAIL  docker-boot      docker.service is disabled: after a reboot no container starts until someone logs in
       fix: sudo systemctl enable docker.service
@@ -81,6 +81,57 @@ Exit codes: `0` nothing at `--fail-on` level or above (default `warn`), `1` find
 rebootproof changes nothing. It reads files, sends only `GET` requests to the Docker API, runs `systemctl is-enabled` and `systemctl show`, and sends one DNS query to each resolver it finds (`--offline` skips that). It works through a read-only Docker socket proxy too: set `DOCKER_HOST=tcp://proxy:2375`.
 
 `--dump` writes everything it collected as JSON; `--snapshot FILE` checks a saved dump on another machine.
+
+## Let your AI look for itself
+
+`rebootproof mcp` is a read-only [MCP](https://modelcontextprotocol.io) server for the same host. Your AI client starts it over SSH, so no port opens, and asks the host directly instead of asking you to run commands and paste the output back.
+
+```bash
+claude mcp add my-server -- ssh my-server rebootproof mcp
+```
+
+Claude Desktop, Cursor and other clients take the same command:
+
+```json
+{ "mcpServers": { "my-server": { "command": "ssh", "args": ["my-server", "rebootproof", "mcp"] } } }
+```
+
+Then ask: *why did the db container restart last night?*
+
+| Tool | Reads |
+|---|---|
+| `host_status` | uptime and boot time, load, CPU, memory, swap, temperatures, NVIDIA GPU |
+| `disk_usage` | size, use and inodes per filesystem |
+| `list_containers` | state, health, restart count and policy, image, compose project |
+| `container_details` | last exit (code, OOM kill), health check results, mounts, ports, networks, logging, limits; env and labels by name only |
+| `container_logs` | last N lines, since a time, or matching a pattern |
+| `journal` | systemd journal by unit, priority, time, boot or pattern |
+| `systemd_units` | failed units, timers with last and next run, one unit's state and restarts |
+| `docker_events` | starts, stops, deaths with exit codes, OOM kills, health changes |
+| `compose_projects` | projects with folder, compose files and services |
+| `reliability_check` | every check above, as a Markdown report |
+
+**Scrubbed before it leaves the host.** Every reply, errors included, goes through [pasteproof](https://github.com/avramaruh92/pasteproof)'s scrub rules, ported to Go and checked against pasteproof's own output in CI: IPs, MACs, hostnames, tailnet names, emails, home folders and URL tokens become `IP_1`, `HOST_2`, ..., the same value keeping the same placeholder for the whole session. On top: credential shapes (`password=`, `Bearer`, well-known token prefixes, private keys), the values of every container env variable whose name looks secret, the host's own name, and your words in `~/.config/rebootproof/deny.txt` (`--deny` too). Env values are never shown, only names. A log line cannot switch scrubbing off.
+
+**Fixed and capped.** Ten tools, typed arguments only, no shell, no free-form commands. Replies stop at 32 KiB, calls at 60 a minute and 15 seconds each (`--max-output`, `--rate`, `--timeout`).
+
+**Least privilege.** The `docker` group is root in all but name. Give the server a GET-only socket proxy instead, and a user that can read the journal:
+
+```yaml
+services:
+  docker-proxy:
+    image: ghcr.io/tecnativa/docker-socket-proxy:v0.6.0
+    restart: unless-stopped
+    environment: { CONTAINERS: 1, EVENTS: 1, INFO: 1, POST: 0 }
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+    ports: ["127.0.0.1:2375:2375"]
+```
+
+```bash
+sudo useradd --create-home --groups systemd-journal mcp
+# in ~mcp/.ssh/authorized_keys, one line: pin the key to this one command
+command="DOCKER_HOST=tcp://127.0.0.1:2375 /usr/local/bin/rebootproof mcp",restrict ssh-ed25519 AAAA...
+```
 
 ## Where it fits
 

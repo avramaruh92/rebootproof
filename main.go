@@ -17,7 +17,7 @@ import (
 	"github.com/avramaruh92/rebootproof/internal/snap"
 )
 
-var version = "1.0.0"
+var version = "1.1.0"
 
 type listFlag []string
 
@@ -36,6 +36,9 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "mcp" {
+		return runMCP(args[1:], os.Stdin, stdout, stderr)
+	}
 	fl := flag.NewFlagSet("rebootproof", flag.ContinueOnError)
 	fl.SetOutput(stderr)
 	var (
@@ -59,7 +62,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fl.Var(&only, "only", "run only these checks (comma-separated IDs)")
 	fl.Var(&skip, "skip", "skip these checks (comma-separated IDs)")
 	fl.Usage = func() {
-		fmt.Fprintf(stderr, "rebootproof %s: will this Docker host survive a reboot?\n\nUsage: rebootproof [flags]\n\n", version)
+		fmt.Fprintf(stderr, "rebootproof %s: will this Docker host survive a reboot?\n\nUsage: rebootproof [flags]\n       rebootproof mcp [flags]   (read-only MCP server on stdio, see rebootproof mcp --help)\n\n", version)
 		fl.PrintDefaults()
 		fmt.Fprintf(stderr, "\nExit codes: 0 nothing at --fail-on or above, 1 findings, 2 error.\n")
 	}
