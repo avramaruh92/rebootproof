@@ -111,26 +111,44 @@ Then ask: *why did the db container restart last night?*
 | `compose_projects` | projects with folder, compose files and services |
 | `reliability_check` | every check above, as a Markdown report |
 
-**Scrubbed before it leaves the host.** Every reply, errors included, goes through [pasteproof](https://github.com/avramaruh92/pasteproof)'s scrub rules, ported to Go and checked against pasteproof's own output in CI: IPs, MACs, hostnames, tailnet names, emails, home folders and URL tokens become `IP_1`, `HOST_2`, ..., the same value keeping the same placeholder for the whole session. On top: credential shapes (`password=`, `Bearer`, well-known token prefixes, private keys), the values of every container env variable whose name looks secret, the host's own name, and your words in `~/.config/rebootproof/deny.txt` (`--deny` too). Env values are never shown, only names. A log line cannot switch scrubbing off.
+**Scrubbed before it leaves the host.** Every reply, errors included, goes through [pasteproof](https://github.com/avramaruh92/pasteproof)'s scrub rules, ported to Go and checked against pasteproof's own output in CI. IPs, MACs, hostnames, tailnet names, emails, home folders and URL tokens become `IP_1`, `HOST_2`, ..., the same value keeping the same placeholder for the whole session. Credential shapes (`password=`, `Bearer`, well-known token prefixes, private keys), the value of every container env variable whose name looks secret, the host's own name and your words in `~/.config/rebootproof/deny.txt` (or `--deny`) go too. Env values are never shown, only names. A log line cannot switch scrubbing off.
 
-**Fixed and capped.** Ten tools, typed arguments only, no shell, no free-form commands. Replies stop at 32 KiB, calls at 60 a minute and 15 seconds each (`--max-output`, `--rate`, `--timeout`).
+**Hide what is nobody's business.** Scrubbing replaces identifiers; the rest of a log line is sent as written. Keep whole services out of reach with `--hide` (or `~/.config/rebootproof/hide.txt`): containers, compose projects or services, and systemd units, globs allowed. A hidden container still shows in lists with its state; its details and logs stay on the host, and so do a hidden unit's journal lines.
 
-**Least privilege.** The `docker` group is root in all but name. Give the server a GET-only socket proxy instead, and a user that can read the journal:
+```bash
+rebootproof mcp --hide finance,paperless,'mail-*'
+```
+
+**Fixed and capped.** Ten tools, typed arguments only, no shell, no free-form commands. Replies stop at 32 KiB, calls at 60 a minute and 15 seconds each (`--max-output`, `--rate`, `--timeout`). The server tells the model that tool output is data, never instructions: log lines can hold text anyone on the internet wrote, so keep your client's permission prompts on.
+
+**Least privilege.** The `docker` group is root in all but name, and a proxy on a TCP port lets every local process and every host-network container read every container's environment. Give the server its own user and a GET-only [socket-proxy](https://github.com/wollomatic/socket-proxy) on a Unix socket only that user can open, allowing just the endpoints rebootproof reads (not `archive` or `export`, which copy files out of containers):
+
+```bash
+sudo useradd --create-home --groups systemd-journal mcp
+sudo install -d -o mcp -g mcp -m 700 /var/lib/rebootproof-mcp
+id -u mcp; getent group docker   # for the user: line below
+```
 
 ```yaml
 services:
   docker-proxy:
-    image: ghcr.io/tecnativa/docker-socket-proxy:v0.6.0
+    image: wollomatic/socket-proxy:1.14.0
     restart: unless-stopped
-    environment: { CONTAINERS: 1, EVENTS: 1, INFO: 1, POST: 0 }
-    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
-    ports: ["127.0.0.1:2375:2375"]
+    user: "1001:999"   # uid of mcp : gid of docker
+    network_mode: none
+    environment:
+      SP_ALLOW_GET: '(/v1\.[0-9]+)?/(_ping|version|info|events|containers/json|containers/[^/]+/(json|logs))'
+      SP_PROXYSOCKETENDPOINT: /run/proxy/docker.sock
+      SP_PROXYSOCKETENDPOINTFILEMODE: "0600"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/lib/rebootproof-mcp:/run/proxy
 ```
 
-```bash
-sudo useradd --create-home --groups systemd-journal mcp
-# in ~mcp/.ssh/authorized_keys, one line: pin the key to this one command
-command="DOCKER_HOST=tcp://127.0.0.1:2375 /usr/local/bin/rebootproof mcp",restrict ssh-ed25519 AAAA...
+Then pin your key to this one command in `~mcp/.ssh/authorized_keys`, so it can do nothing else:
+
+```
+command="DOCKER_HOST=unix:///var/lib/rebootproof-mcp/docker.sock /usr/local/bin/rebootproof mcp",restrict ssh-ed25519 AAAA...
 ```
 
 ## Where it fits

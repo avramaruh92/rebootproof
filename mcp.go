@@ -23,9 +23,10 @@ import (
 func runMCP(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fl := flag.NewFlagSet("rebootproof mcp", flag.ContinueOnError)
 	fl.SetOutput(stderr)
-	var deny, keep, backup, backupExclude listFlag
+	var deny, keep, hide, backup, backupExclude listFlag
 	var (
-		denyFile = fl.String("deny-file", defaultDenyFile(), "file with extra words to scrub, one per line")
+		denyFile = fl.String("deny-file", configFile("deny.txt"), "file with extra words to scrub, one per line")
+		hideFile = fl.String("hide-file", configFile("hide.txt"), "file with containers or units to hide, one per line")
 		maxKiB   = fl.Int("max-output", 32, "largest reply in KiB, after scrubbing (4 to 256)")
 		perMin   = fl.Int("rate", 60, "tool calls per minute (1 to 600)")
 		timeout  = fl.Duration("timeout", 15*time.Second, "time limit per tool call (reliability_check gets 3x)")
@@ -34,6 +35,7 @@ func runMCP(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	)
 	fl.Var(&deny, "deny", "words to scrub as PRIVATE (repeat or comma-separate); the host name is always added")
 	fl.Var(&keep, "keep", "values never to scrub (repeat or comma-separate)")
+	fl.Var(&hide, "hide", "containers, compose projects or services, or systemd units whose details, logs and journal stay on the host; globs allowed (repeat or comma-separate)")
 	fl.Var(&backup, "backup-path", "for reliability_check: a folder your backups cover")
 	fl.Var(&backupExclude, "backup-exclude", "for reliability_check: a path left out of backups on purpose")
 	fl.Usage = func() {
@@ -46,9 +48,12 @@ Ten fixed, read-only tools; no shell, no free-form commands. Every reply,
 errors included, is scrubbed (IPs, hostnames, tailnet names, emails, home
 folders, URL tokens, credentials, container env values) and capped.
 Container environment values are never shown, only their names.
+Scrubbing replaces identifiers, not what a log line says: --hide keeps
+whole containers and units (finance, documents, health, mail) out of reach.
 
-Docker: set DOCKER_HOST to a read-only socket proxy (tcp://127.0.0.1:2375)
-instead of giving this user the docker group, which is root in all but name.
+Docker: set DOCKER_HOST to a GET-only socket proxy on a Unix socket only
+this user can open (unix:///path/proxy.sock), instead of the docker group,
+which is root in all but name. See the README.
 
 Flags:
 `, version)
@@ -82,6 +87,12 @@ Flags:
 		return 2
 	}
 	deny = append(deny, words...)
+	hidden, err := readDenyFile(*hideFile)
+	if err != nil {
+		fmt.Fprintf(stderr, "rebootproof mcp: %v\n", err)
+		return 2
+	}
+	hide = append(hide, hidden...)
 	if h, err := os.Hostname(); err == nil && h != "" {
 		short, _, _ := strings.Cut(h, ".")
 		deny = append(deny, h, short)
@@ -101,6 +112,7 @@ Flags:
 		DockerErr: derr,
 		Root:      *root,
 		Scrub:     scrub.Options{Deny: deny, Keep: keep},
+		Hide:      hide,
 		MaxBytes:  *maxKiB << 10,
 		Timeout:   *timeout,
 		PerMinute: *perMin,
@@ -129,12 +141,12 @@ type nopWriteCloser struct{ io.Writer }
 
 func (nopWriteCloser) Close() error { return nil }
 
-func defaultDenyFile() string {
+func configFile(name string) string {
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(dir, "rebootproof", "deny.txt")
+	return filepath.Join(dir, "rebootproof", name)
 }
 
 // readDenyFile reads one word per line; # starts a comment. A missing

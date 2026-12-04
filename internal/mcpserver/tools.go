@@ -254,6 +254,9 @@ func listContainers(ctx context.Context, s *Server, raw json.RawMessage) (string
 				}
 			}
 		}
+		if s.containerHidden(c) {
+			state += " (hidden)"
+		}
 		fmt.Fprintf(&b, "%s | %s | %s | %d | %s | %s | %s | %s\n", c.Name, state, health, c.RestartCount,
 			orDash(c.HostConfig.RestartPolicy.Name), c.Config.Image, orDash(c.Config.Labels[lProject]), orDash(when))
 	}
@@ -312,6 +315,9 @@ func containerDetails(ctx context.Context, s *Server, raw json.RawMessage) (stri
 	c, err := d.Detail(ctx, a.Name)
 	if err != nil {
 		return "", dockerErr(err)
+	}
+	if s.containerHidden(c) {
+		return "", errHidden("container " + c.Name)
 	}
 	var b strings.Builder
 	w := func(format string, args ...any) { fmt.Fprintf(&b, format+"\n", args...) }
@@ -470,6 +476,9 @@ func containerLogs(ctx context.Context, s *Server, raw json.RawMessage) (string,
 	c, err := d.Detail(ctx, a.Name)
 	if err != nil {
 		return "", dockerErr(err)
+	}
+	if s.containerHidden(c) {
+		return "", errHidden("container " + c.Name)
 	}
 	if t := c.HostConfig.LogConfig.Type; t != "" && t != "json-file" && t != "local" && t != "journald" {
 		return "", fmt.Errorf("container %s logs to %q, which Docker cannot read back", c.Name, t)
@@ -630,6 +639,9 @@ func journal(ctx context.Context, s *Server, raw json.RawMessage) (string, error
 		if !unitRe.MatchString(a.Unit) {
 			return "", fmt.Errorf("unit: not a unit name: %q", a.Unit)
 		}
+		if s.hidden(a.Unit) {
+			return "", errHidden("unit " + a.Unit)
+		}
 		args = append(args, "-u", a.Unit)
 	}
 	if a.Priority != "" {
@@ -666,7 +678,7 @@ func journal(ctx context.Context, s *Server, raw json.RawMessage) (string, error
 	var lines []string
 	if text != "" {
 		for _, l := range strings.Split(text, "\n") {
-			if l != "-- No entries --" {
+			if l != "-- No entries --" && !s.hidden(journalIdent(l)) {
 				lines = append(lines, l)
 			}
 		}
