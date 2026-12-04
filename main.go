@@ -17,7 +17,7 @@ import (
 	"github.com/avramaruh92/rebootproof/internal/snap"
 )
 
-var version = "1.1.0"
+var version = "1.1.1"
 
 type listFlag []string
 

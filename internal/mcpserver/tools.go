@@ -494,6 +494,9 @@ func containerLogs(ctx context.Context, s *Server, raw json.RawMessage) (string,
 	return strings.Join(lines, "\n") + "\n", nil
 }
 
+// dockerEventBuffer is how many events dockerd keeps in memory.
+const dockerEventBuffer = 256
+
 var skipActions = map[string]bool{"exec_create": true, "exec_start": true, "exec_die": true, "exec_detach": true}
 
 func dockerEvents(ctx context.Context, s *Server, raw json.RawMessage) (string, error) {
@@ -526,8 +529,10 @@ func dockerEvents(ctx context.Context, s *Server, raw json.RawMessage) (string, 
 		return "", dockerErr(err)
 	}
 	var lines []string
+	skipped := 0
 	for _, e := range evs {
 		if skipActions[strings.SplitN(e.Action, ":", 2)[0]] {
+			skipped++
 			continue
 		}
 		line := fmt.Sprintf("%s %s %s %s", e.Time.Local().Format("2006-01-02 15:04:05"), e.Type, e.Action, e.Name)
@@ -539,11 +544,24 @@ func dockerEvents(ctx context.Context, s *Server, raw json.RawMessage) (string, 
 		}
 		lines = append(lines, line)
 	}
-	if len(lines) == 0 {
-		return fmt.Sprintf("no Docker events since %s (Docker keeps only recent events in memory)", from.Local().Format("2006-01-02 15:04")), nil
-	}
 	if len(lines) > maxLines {
 		lines = lines[len(lines)-maxLines:]
+	}
+	// Docker keeps only its last 256 events in memory; health-check execs
+	// can push everything else out within minutes.
+	var note []string
+	if skipped > 0 {
+		note = append(note, fmt.Sprintf("%d health-check exec events left out", skipped))
+	}
+	if len(evs) >= dockerEventBuffer-6 {
+		note = append(note, fmt.Sprintf("Docker keeps only its last %d events and the oldest it still has is from %s, so older events are gone: for restarts and exits use container_details (restart count, last exit) or list_containers",
+			dockerEventBuffer, evs[0].Time.Local().Format("2006-01-02 15:04:05")))
+	}
+	if len(lines) == 0 {
+		lines = []string{fmt.Sprintf("no Docker events since %s", from.Local().Format("2006-01-02 15:04"))}
+	}
+	if len(note) > 0 {
+		lines = append(lines, "note: "+strings.Join(note, "; "))
 	}
 	return strings.Join(lines, "\n") + "\n", nil
 }

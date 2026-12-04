@@ -6,7 +6,7 @@
 
 ```
 $ sudo rebootproof --backup-path /srv
-rebootproof 1.1.0
+rebootproof 1.1.1
 
 FAIL  docker-boot      docker.service is disabled: after a reboot no container starts until someone logs in
       fix: sudo systemctl enable docker.service

@@ -451,3 +451,11 @@ func TestInstructionsTreatOutputAsData(t *testing.T) {
 		t.Fatal("instructions lost the untrusted-output line")
 	}
 }
+
+func TestEventsExplainDroppedHistory(t *testing.T) {
+	e := setup(t, nil)
+	out, isErr := e.call(t, "docker_events", map[string]any{"since": "1d"})
+	if isErr || !strings.Contains(out, "note: 1 health-check exec events left out") {
+		t.Fatalf("%v\n%s", isErr, out)
+	}
+}
